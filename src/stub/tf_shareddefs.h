@@ -378,6 +378,13 @@ enum : int32_t
 	TF_AMMO_COUNT,
 };
 
+enum mvm_upgrade_uigroups_t : int32_t
+{
+	UIGROUP_UPGRADE_ATTACHED_TO_ITEM = 0,
+	UIGROUP_UPGRADE_ATTACHED_TO_PLAYER,
+	UIGROUP_POWERUPBOTTLE,
+};
+
 enum : uint32_t
 {
 	DMG_USE_HITLOCATIONS   = DMG_AIRBOAT,
