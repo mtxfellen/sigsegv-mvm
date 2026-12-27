@@ -94,6 +94,7 @@ MemberFuncThunk<      CBaseEntity *, void, const char *, HSOUNDSCRIPTHANDLE&, fl
 MemberFuncThunk<      CBaseEntity *, void, const char *                                     > CBaseEntity::ft_StopSound                  ("CBaseEntity::StopSound");
 MemberFuncThunk<      CBaseEntity *, float, const char *                                    > CBaseEntity::ft_GetNextThink               ("CBaseEntity::GetNextThink");
 MemberFuncThunk<const CBaseEntity *, bool                                                   > CBaseEntity::ft_IsBSPModel                 ("CBaseEntity::IsBSPModel");
+MemberFuncThunk<      CBaseEntity *, void, int                                              > CBaseEntity::ft_InvalidatePhysicsRecursive ("CBaseEntity::InvalidatePhysicsRecursive");
 MemberFuncThunk<      CBaseEntity *, void, int, const char *, float, int, int, int, int     > CBaseEntity::ft_EntityText                 ("CBaseEntity::EntityText");
 MemberFuncThunk<      CBaseEntity *, int, const CTakeDamageInfo&                            > CBaseEntity::ft_TakeDamage                 ("CBaseEntity::TakeDamage");
 MemberFuncThunk<      CBaseEntity *, void, MoveType_t, MoveCollide_t                        > CBaseEntity::ft_SetMoveType                ("CBaseEntity::SetMoveType");

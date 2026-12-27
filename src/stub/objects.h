@@ -108,14 +108,22 @@ class CObjectSapper : public CBaseObjectUpgrade {};
 
 class CObjectSentrygun : public CBaseObject {
 public:
+	bool MoveTurretFastUpdate();
+	int GetBaseTurnRate() { return m_bPlayerControlled ? 600 : 6; }
 	QAngle &GetTurretAngles()         { return vt_GetTurretAngles  (this); }
 	void SentryThink()         { ft_SentryThink  (this); }
 	DECL_EXTRACT(float, m_flNextRocketFire);
+	DECL_RELATIVE(QAngle, m_vecGoalAngles);
+	DECL_RELATIVE(float, m_flTurnRate);
 	DECL_SENDPROP(int, m_iAmmoShells);
 	DECL_RELATIVE(int, m_iMaxAmmoShells);
 	DECL_SENDPROP(int, m_iAmmoRockets);
 	DECL_RELATIVE(int, m_iMaxAmmoRockets);
     DECL_SENDPROP(unsigned int, m_nShieldLevel);
+	DECL_SENDPROP(CHandle<CTFPlayer>, m_hAutoAimTarget);
+	DECL_RELATIVE(float, m_flHeavyBulletResist);
+	DECL_RELATIVE(int, m_iPitchPoseParameter);
+	DECL_RELATIVE(int, m_iYawPoseParameter);
 	DECL_SENDPROP(int, m_iState);
 	DECL_RELATIVE(int, m_flSentryRange);
 	DECL_SENDPROP(int, m_bPlayerControlled);

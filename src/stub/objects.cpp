@@ -93,10 +93,16 @@ IMPL_REL_BEFORE(Vector,           CBaseObject, m_vecBuildOrigin, m_vecBuildMaxs,
 IMPL_REL_AFTER(int,               CBaseObject, m_iBuiltOnPoint, m_hBuiltOnEntity);
 
 IMPL_SENDPROP(int,  CObjectSentrygun, m_iAmmoShells,     CObjectSentrygun);
+IMPL_REL_BEFORE(float, CObjectSentrygun, m_flTurnRate, m_iAmmoShells, 0);
+IMPL_REL_BEFORE(QAngle, CObjectSentrygun, m_vecGoalAngles, m_flTurnRate, 0);
 IMPL_REL_AFTER(int,  CObjectSentrygun, m_iMaxAmmoShells,  m_iAmmoShells);
 IMPL_SENDPROP(int,  CObjectSentrygun, m_iAmmoRockets,    CObjectSentrygun);
 IMPL_REL_AFTER(int,  CObjectSentrygun, m_iMaxAmmoRockets, m_iAmmoRockets);
 IMPL_SENDPROP(unsigned int, CObjectSentrygun, m_nShieldLevel, CObjectSentrygun);
+IMPL_SENDPROP(CHandle<CTFPlayer>, CObjectSentrygun, m_hAutoAimTarget, CObjectSentrygun);
+IMPL_REL_BEFORE(float, CObjectSentrygun, m_flHeavyBulletResist, m_hAutoAimTarget, 0);
+IMPL_REL_BEFORE(int, CObjectSentrygun, m_iPitchPoseParameter, m_flHeavyBulletResist, 0);
+IMPL_REL_BEFORE(int, CObjectSentrygun, m_iYawPoseParameter, m_iPitchPoseParameter, 0);
 IMPL_EXTRACT(float, CObjectSentrygun, m_flNextRocketFire, new CExtract_CObjectSentrygun_FireRocket());
 IMPL_SENDPROP(int, CObjectSentrygun, m_bPlayerControlled, CObjectSentrygun);
 IMPL_REL_BEFORE(int, CObjectSentrygun, m_flSentryRange, m_bPlayerControlled, 0);
@@ -138,3 +144,106 @@ MemberVFuncThunk<CObjectDispenser *, float> CObjectDispenser::vt_GetDispenserRad
 
 MemberVFuncThunk<CObjectSentrygun *, QAngle &> CObjectSentrygun::vt_GetTurretAngles(TypeName<CObjectSentrygun>(), "CObjectSentrygun::GetTurretAngles");
 MemberFuncThunk<CObjectSentrygun *, void> CObjectSentrygun::ft_SentryThink("CObjectSentrygun::SentryThink");
+
+// Reimplementation of MoveTurret using gpGlobals->interval_per_tick instead of SENTRY_THINK_DELAY.
+bool CObjectSentrygun::MoveTurretFastUpdate()
+{
+	bool bMoved = false;
+
+	int iBaseTurnRate = GetBaseTurnRate();
+	if (m_bMiniBuilding)
+		iBaseTurnRate *= 1.35f;
+
+	if (GetTurretAngles().x != m_vecGoalAngles->x)
+	{
+		float flDir = m_vecGoalAngles->x > GetTurretAngles().x ? 1.f : -1.f;
+
+		GetTurretAngles().x += gpGlobals->interval_per_tick * (iBaseTurnRate * 5) * flDir;
+
+		if (flDir == 1)
+		{
+			if (GetTurretAngles().x > m_vecGoalAngles->x)
+				GetTurretAngles().x = m_vecGoalAngles->x;
+		}
+		else
+		{
+			if (GetTurretAngles().x < m_vecGoalAngles->x)
+				GetTurretAngles().x = m_vecGoalAngles->x;
+		}
+
+		SetPoseParameter(GetModelPtr(), m_iPitchPoseParameter, -GetTurretAngles().x);
+
+		bMoved = true;
+	}
+
+	if (GetTurretAngles().y != m_vecGoalAngles->y)
+	{
+		float flDir = m_vecGoalAngles->y > GetTurretAngles().y ? 1.f : -1.f;
+		float flDist = fabs(m_vecGoalAngles->y - GetTurretAngles().y);
+		bool bReversed = false;
+
+		if (flDist > 180.f)
+		{
+			flDist = 360.f - flDist;
+			flDir = -flDir;
+			bReversed = true;
+		}
+
+		if (!m_hEnemy)
+		{
+			if (flDist > 30.f)
+			{
+				if (m_flTurnRate < iBaseTurnRate * 10)
+					m_flTurnRate += iBaseTurnRate;
+			}
+			else
+			{
+				if (m_flTurnRate > iBaseTurnRate * 5)
+					m_flTurnRate -= iBaseTurnRate;
+			}
+		}
+		else
+		{
+			if (flDist > 30.f)
+			{
+				if (m_flTurnRate < iBaseTurnRate * 30)
+					m_flTurnRate += iBaseTurnRate * 3;
+			}
+		}
+
+		GetTurretAngles().y += gpGlobals->interval_per_tick * m_flTurnRate * flDir;
+
+		if (flDir == -1)
+		{
+			if ((!bReversed && m_vecGoalAngles->y > GetTurretAngles().y) ||
+				(bReversed && m_vecGoalAngles->y < GetTurretAngles().y))
+				GetTurretAngles().y = m_vecGoalAngles->y;
+		}
+		else
+		{
+			if ((!bReversed && m_vecGoalAngles->y < GetTurretAngles().y) ||
+				(bReversed && m_vecGoalAngles->y > GetTurretAngles().y))
+				GetTurretAngles().y = m_vecGoalAngles->y;
+		}
+
+		if (GetTurretAngles().y < 0.f)
+			GetTurretAngles().y += 360.f;
+		else if (GetTurretAngles().y >= 360.f)
+			GetTurretAngles().y -= 360.f;
+
+		if (flDist < (gpGlobals->interval_per_tick * 0.5 * iBaseTurnRate))
+			GetTurretAngles().y = m_vecGoalAngles->y;
+
+		float flYaw = GetTurretAngles().y - GetAbsAngles().y;
+		SetPoseParameter(GetModelPtr(), m_iYawPoseParameter, -flYaw);
+
+		InvalidatePhysicsRecursive(ANIMATION_CHANGED);
+
+		bMoved = true;
+	}
+
+	if (!bMoved || m_flTurnRate <= 0.f)
+		m_flTurnRate = iBaseTurnRate * 5;
+
+	return bMoved;
+}

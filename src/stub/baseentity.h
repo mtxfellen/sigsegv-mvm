@@ -84,6 +84,14 @@ enum DebugOverlayBits_t : uint32_t
 	OVERLAY_VIEWOFFSET               = 0x40000000, // show view offset
 };
 
+enum InvalidatePhysicsBits_t
+{
+	POSITION_CHANGED	= 0x1,
+	ANGLES_CHANGED		= 0x2,
+	VELOCITY_CHANGED	= 0x4,
+	ANIMATION_CHANGED	= 0x8,
+};
+
 
 class CBaseCombatCharacter;
 class CBaseCombatWeapon;
@@ -333,6 +341,7 @@ public:
 	void StopSound(const char *soundname)                                                                                   {        ft_StopSound                     (this, soundname); }
 	float GetNextThink(const char *szContext)                                                                               { return ft_GetNextThink                  (this, szContext); }
 	bool IsBSPModel() const                                                                                                 { return ft_IsBSPModel                    (this); }
+	void InvalidatePhysicsRecursive(int nChangeFlags)                                                                       { return ft_InvalidatePhysicsRecursive    (this, nChangeFlags); }
 	void EntityText(int text_offset, const char *text, float duration, int r, int g, int b, int a)                          {        ft_EntityText                    (this, text_offset, text, duration, r, g, b, a); }
 	int TakeDamage(const CTakeDamageInfo& info)                                                                             { return ft_TakeDamage                    (this, info); }
 	void SetMoveType(MoveType_t val, MoveCollide_t moveCollide = MOVECOLLIDE_DEFAULT)                                       {        ft_SetMoveType                   (this, val, moveCollide); }
@@ -511,6 +520,7 @@ private:
 	static MemberFuncThunk<      CBaseEntity *, void, const char *>                                      ft_StopSound;
 	static MemberFuncThunk<      CBaseEntity *, float, const char *>                                     ft_GetNextThink;
 	static MemberFuncThunk<const CBaseEntity *, bool>                                                    ft_IsBSPModel;
+	static MemberFuncThunk<      CBaseEntity *, void, int>                                               ft_InvalidatePhysicsRecursive;
 	static MemberFuncThunk<      CBaseEntity *, void, int, const char *, float, int, int, int, int>      ft_EntityText;
 	static MemberFuncThunk<      CBaseEntity *, int, const CTakeDamageInfo&>                             ft_TakeDamage;
 	static MemberFuncThunk<      CBaseEntity *, void, MoveType_t, MoveCollide_t>                         ft_SetMoveType;
