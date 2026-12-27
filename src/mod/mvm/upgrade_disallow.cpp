@@ -17,9 +17,17 @@ namespace Mod::MvM::Upgrade_Disallow
 		"Should Projectile Shield be enabled?");
 	ConVar cvar_burn_time("sig_mvm_upgrade_allow_burn_time", "1", FCVAR_NOTIFY,
 		"Should Burn Time be enabled?");
+	ConVar cvar_3rd_sentry_fire_rate("sig_mvm_upgrade_allow_3rd_sentry_fire_rate", "1", FCVAR_NOTIFY,
+		"Should the 3rd tick of Sentry Firing Speed be allowed?");
 
 	ConVar cvar_upgrade_over_cap("sig_mvm_upgrade_over_cap_exploit_fix", "0", FCVAR_NOTIFY,
 		"Fix for upgrade over cap exploit (ghost upgrades).");
+
+	inline bool UsingCustomUpgradesFile()
+	{
+		auto upgrades_path = TFGameRules()->GetCustomUpgradesFile();
+		return !FStrEq(upgrades_path, "") && !FStrEq(upgrades_path, "scripts/items/mvm_upgrades.txt");
+	}
 
 	// https://github.com/ValveSoftware/source-sdk-2013/blob/20709ee/src/game/server/tf/player_vs_environment/tf_upgrades.cpp#L207
 	DETOUR_DECL_MEMBER(void, CUpgrades_PlayerPurchasingUpgrade, CTFPlayer *pTFPlayer, int iItemSlot, int iUpgrade, bool bDowngrade, bool bFree, bool bRespec)
@@ -75,7 +83,7 @@ namespace Mod::MvM::Upgrade_Disallow
 			else if (!cvar_burn_time.GetBool() && FStrEq(attrib_name, "weapon burn time increased"))
 				deny_msg = "Burn time bonus upgrade is broken. Buy another upgrade";
 
-			else if (FStrEq(attrib_name, "engy sentry fire rate increased") && !UsingCustomUpgradesFile())
+			else if (!cvar_3rd_sentry_fire_rate.GetBool() && FStrEq(attrib_name, "engy sentry fire rate increased") && !UsingCustomUpgradesFile())
 			{
 				float upgrade = 1.0f;
 				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER(pTFPlayer, upgrade, mult_sentry_firerate);
@@ -92,12 +100,6 @@ namespace Mod::MvM::Upgrade_Disallow
 		}
 
 		DETOUR_MEMBER_CALL(pTFPlayer, iItemSlot, iUpgrade, bDowngrade, bFree, bRespec);
-	}
-
-	inline bool UsingCustomUpgradesFile()
-	{
-		auto upgrades_path = TFGameRules()->GetCustomUpgradesFile();
-		return !FStrEq(upgrades_path, "") && !FStrEq(upgrades_path, "scripts/items/mvm_upgrades.txt");
 	}
 
 	// Clone of https://github.com/ValveSoftware/source-sdk-2013/blob/20709ee/src/game/shared/tf/tf_shareddefs.h#L2572
