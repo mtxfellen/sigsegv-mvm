@@ -3216,18 +3216,31 @@ namespace Mod::Attr::Custom_Attributes
 		DETOUR_MEMBER_CALL();
 	}
 
+	static ConVarRef cvar_fast_sentry_updates("sig_etc_compensate_attack_time_sentries");
+
 	DETOUR_DECL_MEMBER(void, CObjectSentrygun_SentryThink)
 	{
-		auto obj = reinterpret_cast<CObjectSentrygun *>(this);
-		CTFPlayer *owner = obj->GetBuilder();
 		DETOUR_MEMBER_CALL();
-		if (owner != nullptr) {
-			int rapidTick = 0;
-			if (GetBuildingAttributeInt<"rapidfire">(obj, "sentry_rapid_fire", false) != 0) {
-				//static BASEPTR addr = reinterpret_cast<BASEPTR> (AddrManager::GetAddr("CObjectSentrygun::SentryThink"));
-				obj->ThinkSet(&CObjectSentrygun::SentryThink, gpGlobals->curtime, "SentrygunContext");
-			}
-		}
+		if (cvar_fast_sentry_updates.GetBool())
+			return;
+
+		auto sentry = reinterpret_cast<CObjectSentrygun*>(this);
+
+		if (GetBuildingAttributeInt<"rapidfire">(sentry, "sentry_rapid_fire", false))
+			sentry->ThinkSet(&CObjectSentrygun::SentryThink, gpGlobals->curtime, "SentrygunContext");
+	}
+
+	DETOUR_DECL_MEMBER(bool, CObjectSentrygun_MoveTurret)
+	{
+		if (cvar_fast_sentry_updates.GetBool())
+			return DETOUR_MEMBER_CALL();
+
+		auto sentry = reinterpret_cast<CObjectSentrygun*>(this);
+
+		if (GetBuildingAttributeInt<"rapidfire">(sentry, "sentry_rapid_fire", false))
+			return sentry->MoveTurretFastUpdate();
+
+		return DETOUR_MEMBER_CALL();
 	}
 
 	void SetBuildingStuff(CBaseObject *obj, CTFPlayer *builder)
@@ -9985,6 +9998,7 @@ namespace Mod::Attr::Custom_Attributes
 			MOD_ADD_DETOUR_MEMBER(CBaseObject_StartUpgrading, "CBaseObject::StartUpgrading");
 			MOD_ADD_DETOUR_MEMBER(CBaseObject_CanBeUpgraded, "CBaseObject::CanBeUpgraded");
 			MOD_ADD_DETOUR_MEMBER(CObjectSentrygun_SentryThink, "CObjectSentrygun::SentryThink");
+			MOD_ADD_DETOUR_MEMBER(CObjectSentrygun_MoveTurret, "CObjectSentrygun::MoveTurret");
 			MOD_ADD_DETOUR_MEMBER(CBaseObject_StartBuilding, "CBaseObject::StartBuilding");
 			MOD_ADD_DETOUR_MEMBER(CBaseObject_StartPlacement, "CBaseObject::StartPlacement");
 			MOD_ADD_DETOUR_MEMBER(CObjectTeleporter_RecieveTeleportingPlayer, "CObjectTeleporter::RecieveTeleportingPlayer");
